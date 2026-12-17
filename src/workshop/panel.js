@@ -57,12 +57,13 @@ function render() {
   const st = S(), ws = G.ws;
   const pre = prexit();
   const tool = ws.tool ? TOOL[ws.tool] : null;
-  let h = `<div class="topbar"><button class="btn sm ghost" data-act="pause" aria-label="Pausa">≡ Pausa</button><div class="crumbs">${crumbs()}</div>${ws.engine.on ? '<button class="btn sm danger" data-act="engineOff">Motor ligado · desligar</button>' : ''}<div class="station">${esc(ws.cam.st.name || '')}</div><div class="saveic" title="Gravação"></div>${money(st.credits)}</div>`;
+  const canBack = !!(ws.sel || ws.mode || ws.cam.stName !== 'overview');
+  let h = `<div class="topbar">${canBack ? '<button class="btn sm ghost back" data-act="back" aria-label="Voltar">‹ Voltar</button>' : ''}<button class="btn sm ghost" data-act="pause" aria-label="Pausa">≡ Pausa</button><div class="crumbs">${crumbs()}</div>${ws.engine.on ? '<button class="btn sm danger" data-act="engineOff">Motor ligado · desligar</button>' : ''}<div class="station">${esc(ws.cam.st.name || '')}</div><div class="saveic" title="Gravação"></div>${money(st.credits)}</div>`;
   if (tool) h += `<div class="toolchip">${toolIcon(tool.id)}<span>${esc(tool.name)}${ws.tool === 'torq' && ws.bit ? ' + ' + esc(TOOL[ws.bit]?.size || '') : ''}</span><button class="btn sm ghost" data-act="tool-off" aria-label="Guardar ferramenta">✕</button></div>`;
   const side = sidePanel(pre);
-  if (side) h += `<aside class="side" aria-label="Painel da peça">${side}</aside>`;
+  if (side) h += `<aside class="side ${P.collapsed ? 'collapsed' : ''}" aria-label="Painel da peça"><button class="sheet-tg" data-act="sheet" aria-expanded="${!P.collapsed}">${P.collapsed ? '▴ Mostrar painel' : '▾ Recolher painel'}</button>${side}</aside>`;
   const hint = hintText(pre);
-  if (hint && st.assist !== 'independente') h += `<div class="ws-hint">${hint}</div>`;
+  if (hint && st.assist !== 'independente' && P.hintHidden !== hint) h += `<div class="ws-hint">${hint}<button class="x" data-act="hint-x" data-arg="" aria-label="Dispensar dica">✕</button></div>`;
   h += footer(pre);
   hud.innerHTML = h;
 }
@@ -72,14 +73,14 @@ function footer(pre) {
   const ws = G.ws, c = ws.cam.stName;
   const cb = (st, lb) => `<button class="btn ${c === st ? 'sel' : ''}" data-act="cam" data-arg="${st}">${lb}</button>`;
   const prim = primary();
-  return `<nav class="foot" aria-label="Atalhos">
+  return `<nav class="foot" aria-label="Atalhos"><div class="foot-s">
     <div class="grp">${cb('overview', 'Geral')}${cb('door_L', 'Lateral E')}${cb('door_R', 'Lateral D')}${cb('engine', 'Cofre')}${cb('front', 'Frente')}${cb('rear', 'Traseira')}${cb('wheel_FR', 'Rodas')}${cb('bench', 'Bancada')}</div>
     <div class="vsep"></div>
-    <div class="grp"><button class="btn" data-act="tools">Ferramentas <span class="k">T</span></button><button class="btn" data-act="stock">Bandeja e estoque</button><button class="btn" data-act="shop">Loja <span class="k">L</span></button><button class="btn" data-act="guide">Guia <span class="k">G</span></button><button class="btn" data-act="prep">Preparação</button><button class="btn" data-act="sheet">Ficha</button><button class="btn" data-act="key">Chave</button></div>
-    <div class="vsep"></div>
+    <div class="grp"><button class="btn" data-act="tools">Ferramentas <span class="k">T</span></button><button class="btn" data-act="stock">Bandeja e estoque</button><button class="btn" data-act="shop">Loja <span class="k">L</span></button><button class="btn" data-act="guide">Guia <span class="k">G</span></button><button class="btn" data-act="prep">Preparação</button><button class="btn" data-act="sheet-open">Ficha</button><button class="btn" data-act="key">Chave</button></div>
+    </div><div class="foot-e">
     <button class="btn go" data-act="exit">Ir à rodovia ${pre.total ? `<span class="badge">${pre.total}</span>` : '✓'}</button>
-    ${prim ? `<button class="btn primary" data-act="${prim.act}" data-arg="${esc(prim.arg || '')}" data-op="${esc(prim.op || '')}">${esc(prim.label)}</button>` : ''}
-  </nav>`;
+    ${prim ? `<button class="btn primary prim" data-act="${prim.act}" data-arg="${esc(prim.arg || '')}" data-op="${esc(prim.op || '')}">${esc(prim.label)}</button>` : ''}
+  </div></nav>`;
 }
 
 // ação principal destacada
@@ -322,7 +323,10 @@ export async function act(name, arg, op) {
     case 'shop': return G.ui.shop(typeof arg === 'string' && arg ? arg : sel);
     case 'guide': return G.ui.guide(arg || (sel ? guideFor(sel)?.id : null));
     case 'prep': return G.ui.prep();
-    case 'sheet': return G.ui.sheet();
+    case 'sheet-open': return G.ui.sheet();
+    case 'sheet': P.collapsed = !P.collapsed; return refresh();
+    case 'back': if (!ws.back()) ws.overview(); return;
+    case 'hint-x': P.hintHidden = hintText(prexit()); return refresh();
     case 'key': return G.ui.keyTest();
     case 'exit': return G.ui.preExit();
     case 'hint': { ws.hints = ws.hints || {}; ws.hints[arg] = Math.min(3, (ws.hints[arg] || 0) + 1); const svc = Object.values(st.services).find((s) => !s.tested); if (svc) svc.hints++; return refresh(); }

@@ -142,7 +142,7 @@ export function openTools(suggest = null) {
       if (ws.tool === 'torq') h += `<div class="callout cy"><b>Torquímetro:</b> escolha a ponta ou o soquete encaixado. <div class="acts">${TOOLS.filter((t) => t.fam === 'Fixação' && t.id !== 'torq').map((t) => `<button class="btn sm ${ws.bit === t.id ? 'sel' : ''}" data-act="bit" data-arg="${t.id}">${esc(t.size)}</button>`).join('')}</div></div>`;
       for (const f of FAMILIES) {
         const list = TOOLS.filter((t) => t.fam === f);
-        h += `<div class="lbl" style="margin-top:10px">${f}</div><div class="grid3">${list.map((t) => {
+        h += `<div class="lbl" style="margin-top:10px">${f}</div><div class="grid3 toolgrid">${list.map((t) => {
           const on = t.ppe ? ws.ppe[t.id] : ws.tool === t.id;
           return `<button class="card" data-act="${t.ppe ? 'ppe' : 'pick'}" data-arg="${t.id}" style="text-align:left;cursor:pointer;color:var(--ink);border-color:${on ? 'var(--cyan)' : suggest === t.id ? 'var(--amber)' : 'var(--line)'}"><div class="row">${toolIcon(t.id, 32)}<div><b>${esc(t.name)}</b><br><span class="mono dim" style="font-size:.72rem">${esc(t.size)}</span></div></div><p class="dim" style="font-size:.78rem;margin:6px 0 0">${esc(t.use)}</p>${t.ppe ? `<span class="chip ${on ? 'ok' : ''}">${on ? 'em uso' : 'guardado'}</span>` : on ? '<span class="chip cy">na mão</span>' : ''}</button>`;
         }).join('')}</div>`;

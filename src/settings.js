@@ -9,7 +9,7 @@ export const DEFAULTS = {
   audio: { master: 0.8, engine: 0.8, tools: 0.8, ambient: 0.6, music: 0.45, alerts: 0.9, captions: true },
   camera: { sens: 1, invertY: false, zoom: 1, instant: false, shake: 0.6, fov: 68 },
   workshop: { assist: 'guiada', rotate: 'arrasto', keepTool: true, fixProbe: true },
-  driving: { gearbox: 'auto', steer: 1, cam: 'perseguicao', practiceTraffic: 1 },
+  driving: { gearbox: 'auto', steer: 1, cam: 'perseguicao', practiceTraffic: 1, touch: 'auto' },
   access: { text: 100, contrast: false, patterns: true, reduceMotion: false, noFlash: false, bigTargets: false },
   keys: { guide: 'g', focus: 'f', tools: 't', shop: 'l', camera: 'c', gearDown: 'q', gearUp: 'e' },
 };
@@ -28,6 +28,9 @@ export function loadSettings() {
   return s;
 }
 export function saveSettings() { store(KEY, G.settings); }
+export const hadSavedSettings = () => !!store(KEY);
+// botões de toque na rodovia: automático (tela de toque), sempre ou nunca
+export const touchControls = () => { const t = G.settings?.driving?.touch || 'auto'; return t === 'on' || (t === 'auto' && !!G.touch); };
 export function resetGroup(group) { G.settings[group] = clone(DEFAULTS[group]); saveSettings(); applySettings(); }
 
 export function applySettings() {

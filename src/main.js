@@ -1,7 +1,7 @@
 // Ponto de entrada: abertura com carregamento real, menu com a oficina ao fundo, partidas e laço de quadros.
 import * as THREE from 'three';
 import { G } from './ctx.js';
-import { loadSettings, applySettings, key } from './settings.js';
+import { loadSettings, applySettings, key, hadSavedSettings } from './settings.js';
 import { AudioEngine } from './audio.js';
 import { initRenderer } from './gfx/renderer.js';
 import { buildWorkshop } from './gfx/workshop.js';
@@ -28,7 +28,12 @@ photoCam.position.set(5.4, 1.55, -3.9); photoCam.lookAt(0, 0.62, 0);
 G.photoCam = photoCam;
 
 async function boot() {
-  loadSettings(); applySettings();
+  G.touch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
+  loadSettings();
+  if (G.touch && !hadSavedSettings()) { G.settings.video.shadows = false; }
+  applySettings();
+  document.body.classList.toggle('touch', G.touch);
+  window.addEventListener('touchstart', () => { if (!G.touch) { G.touch = true; document.body.classList.add('touch'); G.hw?.syncTouch?.(); } }, { once: true, passive: true });
   setLoad(0.05, 'Preparando o renderizador…'); await nextFrame();
   const R = initRenderer($('#gl')); R.applyVideo();
   G.audio = new AudioEngine();
@@ -65,6 +70,7 @@ async function boot() {
   };
   requestAnimationFrame(loop);
   window.addEventListener('blur', () => { if (G.mode === 'highway') G.hw?.pause(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && G.mode === 'highway') G.hw?.pause(true); });
   window.__G = G;
   hot();
 }

@@ -36,16 +36,19 @@ export function openWin(o) {
   if (!o.clear) root.addEventListener('pointerdown', (e) => { if (e.target === root && !o.modal) closeWin(o.id); });
   $('#layers').appendChild(root);
   stack.push(L);
+  syncDocked();
   render();
   setTimeout(() => { const f = win.querySelector(o.focus || '[autofocus], .btn.primary, .win-b button, .win-b input, .x'); f?.focus({ preventScroll: true }); }, 30);
   return L;
 }
 export function closeWin(id, silent) {
   const i = stack.findIndex((l) => l.id === id); if (i < 0) return false;
-  const [L] = stack.splice(i, 1); L.root.remove();
+  const [L] = stack.splice(i, 1); L.root.remove(); syncDocked();
   if (!silent) { L.o.onClose?.(); try { L.focusBack?.focus?.({ preventScroll: true }); } catch (e) { /* ok */ } }
   return true;
 }
+// janelas ancoradas (multímetro, regulagem, listas de etapas): no celular o painel inferior sai da frente
+function syncDocked() { document.body.classList.toggle('docked', stack.some((l) => l.o.dock)); }
 export function closeTop() { const t = topLayer(); if (!t) return false; if (t.o.noEsc) return true; closeWin(t.id); return true; }
 export function refreshWin(id) { const L = stack.find((l) => l.id === id); L?.render(); }
 export function refreshAll() { for (const L of stack) if (!L.o.static) L.render(); }

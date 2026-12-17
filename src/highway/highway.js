@@ -10,7 +10,7 @@ import { buildTowTruck } from '../gfx/workshop.js';
 import { tex } from '../gfx/textures.js';
 import { instOf, save } from '../state.js';
 import { SLOTS } from '../data/parts.js';
-import { key } from '../settings.js';
+import { key, touchControls } from '../settings.js';
 import { openWin, closeWin, confirmDlg, toast, fade, caption, closeTop, layerCount } from '../screens/layers.js';
 import { clamp, lerp, damp, fmt, esc, rng, wait, easeInOut } from '../util.js';
 
@@ -308,7 +308,9 @@ export class Highway {
         this.cam.lookAt(look);
       }
       if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt); this.cam.position.x += (Math.random() - 0.5) * this.shake; this.cam.position.y += (Math.random() - 0.5) * this.shake; }
-      if (this.cam.fov !== G.settings.camera.fov) { this.cam.fov = G.settings.camera.fov; this.cam.updateProjectionMatrix(); }
+      const asp = window.innerWidth / window.innerHeight, base = G.settings.camera.fov;
+      const wantFov = asp >= 1.2 ? base : Math.min(115, Math.max(base, (2 * Math.atan(Math.tan((35 * Math.PI) / 180) / asp) * 180) / Math.PI));
+      if (Math.abs(this.cam.fov - wantFov) > 0.1 || Math.abs(this.cam.aspect - asp) > 0.001) { this.cam.fov = wantFov; this.cam.aspect = asp; this.cam.updateProjectionMatrix(); }
     }
     this.sun.position.set(w.x + 60, w.y + 120, w.z + 40); this.sun.target.position.copy(w);
     this.mountains.position.set(w.x, 0, w.z);
@@ -330,12 +332,28 @@ export class Highway {
   buildHUD() {
     const hud = document.getElementById('hud');
     hud.onclick = null;
-    hud.innerHTML = `<div class="hw-top"><span class="dist" id="hwdist">0,0 km</span><span class="rec" id="hwrec"></span><button class="btn sm ghost" id="hwpause">Esc · Pausa</button></div>
+    hud.innerHTML = `<div class="hw-top"><span class="dist" id="hwdist">0,0 km</span><span class="rec" id="hwrec"></span><button class="btn sm ghost" id="hwpause">${G.touch ? 'Pausa' : 'Esc · Pausa'}</button></div>
       <div class="hw-bl"><div><div class="spd" id="hwspd">0<small>km/h</small></div><div class="rpm"><div class="lbl"><span>RPM</span><span id="hwrpmv">0</span></div><div class="bar" id="hwrpm"><i></i></div></div></div><div class="gear" id="hwgear">1</div></div>
       <div class="hw-r"><div class="gauge"><div class="row"><span>COMBUSTÍVEL</span><span id="hwfuelv"></span></div><div class="bar" id="hwfuel"><i></i></div></div><div class="gauge"><div class="row"><span>TEMPERATURA</span><span id="hwtempv"></span></div><div class="bar" id="hwtemp"><i></i></div></div><div class="warns" id="hwwarns"></div></div>
       <div class="cardiag" id="hwdiag" aria-label="Desenho do Astra com setores atingidos"></div>
-      <div class="hw-hint" id="hwhint" style="display:none"></div><div class="hw-hint" id="hwwarn" style="display:none;bottom:70px;border-color:var(--red)"></div>`;
+      <div class="hw-hint" id="hwhint" style="display:none"></div><div class="hw-hint warnline" id="hwwarn" style="display:none"></div>
+      <div class="tc" aria-label="Controles de toque">
+        <button class="tcb tl" data-k="left" aria-label="Virar à esquerda">◀</button><button class="tcb tr" data-k="right" aria-label="Virar à direita">▶</button>
+        <button class="tcb brk" data-k="down" aria-label="Frear">FREIO</button><button class="tcb gas" data-k="up" aria-label="Acelerar">ACELERAR</button>
+        <button class="tcs cam" id="tccam" aria-label="Trocar câmera">CÂMERA</button><button class="tcs gd" id="tcgd" aria-label="Reduzir marcha">−</button><button class="tcs gu" id="tcgu" aria-label="Subir marcha">+</button>
+      </div>`;
     document.getElementById('hwpause').onclick = () => this.pause();
+    for (const b of hud.querySelectorAll('.tcb')) {
+      const k = b.dataset.k;
+      const on = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } if (!this.paused && !this.counting) { this.keys[k] = true; b.classList.add('on'); } };
+      const off = () => { this.keys[k] = false; b.classList.remove('on'); };
+      b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+      b.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    document.getElementById('tccam').onclick = () => { this.camMode = this.camMode === 'painel' ? 'perseguicao' : 'painel'; };
+    document.getElementById('tcgd').onclick = () => this.shift(-1);
+    document.getElementById('tcgu').onclick = () => this.shift(1);
+    this.syncTouch();
     this.hudT = 0; this.diagSig = '';
   }
   updateHUD() {
@@ -366,10 +384,15 @@ export class Highway {
     if (ds !== this.diagSig) { this.diagSig = ds; $('hwdiag').innerHTML = carDiagram(); }
   }
 
+  syncTouch() {
+    const on = touchControls() && G.mode === 'highway' && this.running;
+    document.body.classList.toggle('tc-on', on);
+    document.body.classList.toggle('tc-manual', on && G.settings.driving.gearbox === 'manual');
+  }
   // ---------- pausa: Esc congela o mundo
   pause(blur) {
     if (this.paused || this.cutscene || this.ended) return;
-    this.paused = true; this.keys = {};
+    this.paused = true; this.keys = {}; document.querySelectorAll('.tcb.on').forEach((b) => b.classList.remove('on'));
     G.audio.engineSet(900, 0.05, 0);
     const st = G.state;
     openWin({
@@ -389,7 +412,7 @@ export class Highway {
     });
   }
   async countdown() {
-    if (this.counting) return; this.counting = true;
+    if (this.counting) return; this.counting = true; this.syncTouch();
     const el = document.createElement('div'); el.className = 'count'; document.body.appendChild(el);
     for (const n of ['3', '2', '1']) { el.textContent = n; G.audio.play('tick'); await wait(G.settings.access.reduceMotion ? 250 : 420); }
     el.remove(); this.counting = false; this.keys = {};
@@ -453,6 +476,7 @@ export class Highway {
     for (const f of this.flying) this.scene.remove(f.o); this.flying = [];
     G.audio.road(false); G.audio.engine(false); G.audio.music('oficina'); G.audio.duck(1);
     document.getElementById('hud').innerHTML = '';
+    document.body.classList.remove('tc-on', 'tc-manual');
   }
 }
 

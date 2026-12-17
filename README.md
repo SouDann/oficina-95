@@ -6,8 +6,8 @@ e descobrir na rodovia até onde vai o carro que você montou.
 
 ## Como jogar
 
-Abra `dist/index.html` num navegador de computador (Chrome, Edge ou Firefox). Tudo está num único arquivo:
-não precisa de servidor nem de internet (as fontes do Google são opcionais).
+Abra `dist/index.html` num navegador (Chrome, Edge, Firefox ou Safari), no computador ou no celular.
+Tudo está num único arquivo: não precisa de servidor nem de internet (as fontes do Google são opcionais).
 
 **Oficina**
 - Clique numa peça do carro (ou numa linha de pendência) para levar a câmera até ela.
@@ -19,6 +19,13 @@ não precisa de servidor nem de internet (as fontes do Google são opcionais).
 **Rodovia**
 - Setas (ou WASD) aceleram, freiam e esterçam. Câmbio assistido por padrão; no manual, `Q` reduz e `E` sobe.
 - `C` alterna perseguição e painel. `Esc` pausa: retomar, consultar o estado, voltar à oficina, salvar e sair.
+
+**Celular e tablet**
+- Toque numa peça para selecioná-la; arraste com um dedo para girar a câmera e use dois dedos (pinça) para aproximar.
+- O painel da peça fica embaixo e pode ser recolhido; "‹ Voltar" na faixa superior faz o papel do `Esc`.
+- Na rodovia aparecem botões de toque: ◀ ▶ para virar, FREIO e ACELERAR (dá para segurar mais de um ao mesmo
+  tempo), CÂMERA e, no câmbio manual, − e +. Funciona em pé e deitado; deitado dá mais visão da pista.
+- Os botões aparecem sozinhos em telas de toque; em Configurações › Condução dá para forçar "Sempre" ou "Nunca".
 
 ## O que está no jogo
 

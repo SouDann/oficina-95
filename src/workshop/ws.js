@@ -26,21 +26,59 @@ export class Workshop {
   // ---------- entrada
   bindInput() {
     const cv = G.renderer.r.domElement;
-    let down = null, moved = 0;
+    const pts = new Map(); let down = null, moved = 0, pinch = 0;
+    const dist = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
-    cv.addEventListener('pointerdown', (e) => { if (G.mode !== 'workshop' && G.mode !== 'menu') return; down = { x: e.clientX, y: e.clientY, b: e.button }; moved = 0; cv.setPointerCapture(e.pointerId); });
+    cv.addEventListener('pointerdown', (e) => {
+      if (G.mode !== 'workshop' && G.mode !== 'menu') return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { cv.setPointerCapture(e.pointerId); } catch (er) { /* ok */ }
+      if (pts.size === 1) { down = { x: e.clientX, y: e.clientY, b: e.button }; moved = 0; }
+      else { down = null; pinch = dist(); } // dois dedos: pinça para aproximar
+    });
     cv.addEventListener('pointermove', (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pts.size >= 2) { const d = dist(); if (pinch && G.mode === 'workshop') this.cam.zoom((pinch - d) * 4); pinch = d; return; }
       if (!down) return;
       const dx = e.clientX - down.x, dy = e.clientY - down.y; moved += Math.abs(dx) + Math.abs(dy);
-      if (moved > 4 && G.mode === 'workshop') this.cam.orbit(dx, dy);
+      if (moved > (e.pointerType === 'touch' ? 9 : 4) && G.mode === 'workshop') this.cam.orbit(dx, dy);
       down.x = e.clientX; down.y = e.clientY;
     });
-    cv.addEventListener('pointerup', (e) => {
-      if (!down) return; const wasClick = moved <= 4 && down.b === 0; down = null;
+    const up = (e) => {
+      if (!pts.has(e.pointerId)) return;
+      pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
+      if (!down || pts.size) return;
+      const wasClick = moved <= (e.pointerType === 'touch' ? 9 : 4) && down.b === 0 && e.type === 'pointerup'; down = null;
       if (wasClick && G.mode === 'workshop') this.click(e.clientX, e.clientY);
-    });
+    };
+    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', (e) => { if (G.mode === 'workshop') { e.preventDefault(); this.cam.zoom(e.deltaY); } }, { passive: false });
     cv.addEventListener('dblclick', (e) => { if (G.mode !== 'workshop') return; const h = this.raycast(e.clientX, e.clientY); if (h) { this.cam.target.copy(h.point); } });
+  }
+  // centraliza a cena na área livre (fora da faixa superior, do rodapé, do painel e das janelas ancoradas)
+  // e abre o campo de visão para que o enquadramento da estação caiba também em telas estreitas
+  fitView() {
+    const cam = this.cam.cam, W = window.innerWidth, H = window.innerHeight;
+    let top = 0, bottom = 0, left = 0, right = 0;
+    if (G.mode === 'workshop') {
+      const rect = (sel) => document.querySelector(sel)?.getBoundingClientRect();
+      const tb = rect('.topbar'), ft = rect('.foot'), sd = rect('#hud .side'), dk = rect('#layers .scrim.dock-left > .win');
+      if (tb) top = tb.bottom;
+      if (ft) bottom = H - ft.top;
+      if (sd && sd.height) { if (sd.width > W * 0.8) bottom = Math.max(bottom, H - sd.top); else right = Math.max(0, W - sd.left); }
+      if (dk) { if (dk.width > W * 0.8) top = Math.max(top, dk.bottom); else left = dk.right; }
+    }
+    const visW = Math.max(120, W - left - right), visH = Math.max(120, H - top - bottom);
+    const asp = visW / visH, rad = Math.PI / 180;
+    const vf = asp >= 1.1 ? 50 : (2 * Math.atan(Math.tan(27.5 * rad) / asp)) / rad;
+    const F = Math.min(140, (2 * Math.atan(Math.tan((vf / 2) * rad) * (H / visH))) / rad);
+    const cx = left + visW / 2, cy = top + visH / 2;
+    const v = cam.view;
+    if (Math.abs(cam.fov - F) > 0.05 || !v || Math.abs(v.offsetX - (W / 2 - cx)) > 0.5 || Math.abs(v.offsetY - (H / 2 - cy)) > 0.5 || v.fullWidth !== W || v.fullHeight !== H) {
+      cam.fov = F; cam.aspect = W / H;
+      cam.setViewOffset(W, H, W / 2 - cx, H / 2 - cy, W, H);
+    }
   }
   raycast(x, y) {
     const r = G.renderer.r.domElement.getBoundingClientRect();
@@ -138,7 +176,7 @@ export class Workshop {
   }
 
   update(dt) {
-    const st = this.st; if (!st) { this.cam.update(dt); return; }
+    const st = this.st; if (!st) { this.cam.update(dt); this.fitView(); return; }
     const car = this.car, sc = st.car;
     for (const s of ['door_FL', 'door_FR', 'door_RL', 'door_RR']) car.doorAngle[s] = damp(car.doorAngle[s] || 0, (sc.doors[s] || 0) * 1.15, 9, dt);
     car.hoodAngle = damp(car.hoodAngle, sc.hoodOpen ? 0.95 : 0, 6, dt);
@@ -174,6 +212,7 @@ export class Workshop {
       sc.fluids.temp = Math.min(72, sc.fluids.temp + dt * 0.8);
     } else { car.body.position.x = 0; if (sc.fluids.temp > 35) sc.fluids.temp = Math.max(35, sc.fluids.temp - dt * 0.05); }
     this.cam.update(dt);
+    this.fitView();
     this.bench?.update?.(dt);
     this.updateMarkers();
   }
@@ -235,6 +274,8 @@ export class Workshop {
   updateMarkers() {
     const list = this.markerList(), host = document.getElementById('markers');
     const cam = this.cam.cam, W = window.innerWidth, H = window.innerHeight;
+    const placed = [], minD = G.touch ? 38 : 30;
+    const OFF = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1], [2, 0], [-2, 0], [0, 2]];
     while (this.mkEls.length < list.length) { const e = document.createElement('button'); e.className = 'mk'; e.addEventListener('click', (ev) => { ev.stopPropagation(); e._cb?.(); }); host.appendChild(e); this.mkEls.push(e); }
     this.mkEls.forEach((e, i) => {
       const m = list[i];
@@ -245,7 +286,10 @@ export class Workshop {
       v3.project(cam);
       if (v3.z > 1 || v3.z < -1) { e.style.display = 'none'; return; }
       e.style.display = 'grid';
-      e.style.left = ((v3.x + 1) / 2) * W + 'px'; e.style.top = ((1 - v3.y) / 2) * H + 'px';
+      let px = ((v3.x + 1) / 2) * W, py = ((1 - v3.y) / 2) * H;
+      for (const [ox, oy] of OFF) { const qx = px + ox * minD, qy = py + oy * minD; if (!placed.some(([a, b]) => Math.hypot(a - qx, b - qy) < minD - 2)) { px = qx; py = qy; break; } }
+      placed.push([px, py]);
+      e.style.left = px + 'px'; e.style.top = py + 'px';
       const cls = 'mk ' + (m.cls || '') + (m.sel ? ' sel' : '') + (camDist > 14 ? ' far' : '');
       if (e.className !== cls) e.className = cls;
       if (e._key !== m.key || e._txt !== m.text + m.tip) { e.innerHTML = `${esc(m.text)}<span class="tip">${esc(m.tip || '')}</span>`; e.setAttribute('aria-label', m.tip || m.text); e._key = m.key; e._txt = m.text + m.tip; }
