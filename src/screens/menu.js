@@ -35,21 +35,23 @@ export function showMenu() {
 
 // ---------- três espaços locais
 export function openSlots() {
-  let assist = 'guiada';
+  let assist = 'guiada', tut = true;
   const first = !store('oficina95.notice');
   openWin({
     id: 'slots', title: 'Novo jogo', crumb: 'Três espaços locais', cls: 'wide',
     body: () => `${first ? '<div class="callout am">A partida fica gravada neste navegador. Apagar os dados do site pode remover o progresso: use Configurações › Dados para exportar uma cópia.</div>' : ''}
       <div class="row" style="margin-bottom:10px"><span>Dicas:</span>${[['guiada', 'Guiada'], ['orientada', 'Orientada'], ['independente', 'Independente']].map(([k, n]) => `<button class="btn sm ${assist === k ? 'sel' : ''}" data-act="assist" data-arg="${k}">${n}</button>`).join('')}<span class="dim" style="font-size:.8rem">Pode ser trocado em qualquer etapa.</span></div>
+      <div class="row" style="margin-bottom:10px"><span>Tutorial:</span><button class="btn sm ${tut ? 'sel' : ''}" data-act="tut" aria-pressed="${tut}">${tut ? '✓ Passo a passo ligado' : 'Desligado'}</button><span class="dim" style="font-size:.8rem">Mostra onde tocar em cada etapa. Recomendado na primeira partida.</span></div>
       <div class="slots">${[0, 1, 2].map((i) => { const m = hasSlot(i) ? slotMeta(i) : null; return `<div class="slot"><div class="thumb" style="${m?.thumb ? `background-image:url(${m.thumb})` : ''}">${m?.thumb ? '' : m ? 'sem miniatura' : 'vazio'}</div><div class="info"><b>Espaço ${i + 1}</b>${m ? `<span>${fmt(m.km || 0, 1)} km · recorde ${fmt(m.best || 0, 1)} km</span><span>${cr(m.credits)} · ${esc(m.location || 'oficina')}</span><span class="dim">${esc(dateBR(m.savedAt))}</span>` : '<span class="dim">Espaço vazio inicia a chegada.</span>'}</div><div class="acts">${m ? `<button class="btn sm" data-act="cont" data-arg="${i}">Continuar</button><button class="btn sm danger" data-act="new" data-arg="${i}">Substituir</button>` : `<button class="btn sm primary" data-act="new" data-arg="${i}">Começar aqui</button>`}</div></div>`; }).join('')}</div>`,
     onAct: async (a, e, L) => {
       if (a === 'assist') { assist = e.dataset.arg; L.render(); return; }
+      if (a === 'tut') { tut = !tut; L.render(); return; }
       const i = +e.dataset.arg;
       if (a === 'cont') { closeWin('slots'); G.ui.startGame(i, null); }
       if (a === 'new') {
         if (hasSlot(i) && !(await confirmDlg({ title: 'Substituir o espaço ' + (i + 1) + '?', text: 'A partida gravada neste espaço será apagada. Exporte antes se quiser guardar uma cópia.', yes: 'Substituir', no: 'Cancelar', danger: true, focusNo: true }))) return;
         store('oficina95.notice', 1);
-        closeWin('slots'); G.ui.startGame(i, { assist });
+        closeWin('slots'); G.ui.startGame(i, { assist, tutorial: tut });
       }
     },
   });
@@ -119,8 +121,8 @@ export function openPause() {
   if (G.mode === 'highway') return G.hw?.pause();
   openWin({
     id: 'pause', title: 'Pausa', cls: 'narrow',
-    body: `<div class="links">${[['resume', 'Retomar'], ['guide', 'Guia de Manutenção'], ['archive', 'Arquivo do Astra'], ['settings', 'Configurações'], ['quit', 'Salvar e sair ao menu']].map(([k, n]) => `<button class="btn ${k === 'resume' ? 'primary' : ''}" data-act="${k}" style="width:100%;margin:3px 0">${n}</button>`).join('')}</div>`,
-    onAct: (a) => { closeWin('pause'); if (a === 'guide') G.ui.guide(); if (a === 'archive') openArchive(); if (a === 'settings') openSettings(); if (a === 'quit') G.ui.quitToMenu(); },
+    body: `<div class="links">${[['resume', 'Retomar'], ['tutorial', 'Tutorial passo a passo'], ['guide', 'Guia de Manutenção'], ['archive', 'Arquivo do Astra'], ['settings', 'Configurações'], ['quit', 'Salvar e sair ao menu']].map(([k, n]) => `<button class="btn ${k === 'resume' ? 'primary' : ''}" data-act="${k}" style="width:100%;margin:3px 0">${n}</button>`).join('')}</div>`,
+    onAct: (a) => { closeWin('pause'); if (a === 'tutorial') G.ui.tutorial?.(); if (a === 'guide') G.ui.guide(); if (a === 'archive') openArchive(); if (a === 'settings') openSettings(); if (a === 'quit') G.ui.quitToMenu(); },
   });
 }
 

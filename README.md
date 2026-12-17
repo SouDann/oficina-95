@@ -9,6 +9,14 @@ e descobrir na rodovia até onde vai o carro que você montou.
 Abra `dist/index.html` num navegador (Chrome, Edge, Firefox ou Safari), no computador ou no celular.
 Tudo está num único arquivo: não precisa de servidor nem de internet (as fontes do Google são opcionais).
 
+**Tutorial passo a passo**
+- Ao começar um jogo novo, o tutorial vem ligado: um instrutor diz o que fazer agora e um contorno âmbar
+  ("clique aqui" / "toque aqui") marca o botão, a ferramenta ou o ponto do carro. O passo avança sozinho
+  quando a ação acontece, e "Levar até lá" leva a câmera até a peça certa.
+- Lições: Primeiros passos, Bateria (só dá um clique), Porta que não trava, Pneu gasto e Primeira saída à rodovia.
+- O botão "? Tutorial" no alto (ou Pausa › Tutorial) abre a lista de lições. Dá para minimizar o instrutor,
+  pular um passo e continuar depois: o progresso fica na partida.
+
 **Oficina**
 - Clique numa peça do carro (ou numa linha de pendência) para levar a câmera até ela.
 - Arraste para orbitar, roda do mouse aproxima, duplo clique centraliza, `Esc` recua um nível ou pausa.

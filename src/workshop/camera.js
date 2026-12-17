@@ -19,6 +19,7 @@ export const STATIONS = {
   wheel_FR: { name: 'Roda dianteira direita', target: [1.21, 0.32, 0.72], az: P / 2 - 0.2, el: 10, dist: 2.0, azR: 60 * DEG, el0: 0, el1: 40, d0: 0.9, d1: 4, detail: true },
   wheel_RL: { name: 'Roda traseira esquerda', target: [-1.3, 0.32, -0.72], az: -P / 2 - 0.2, el: 10, dist: 2.0, azR: 60 * DEG, el0: 0, el1: 40, d0: 0.9, d1: 4, detail: true },
   wheel_RR: { name: 'Roda traseira direita', target: [-1.3, 0.32, 0.72], az: P / 2 + 0.2, el: 10, dist: 2.0, azR: 60 * DEG, el0: 0, el1: 40, d0: 0.9, d1: 4, detail: true },
+  lift: { name: 'Elevador', target: [-0.1, 0.35, 0], az: P / 2 - 0.62, el: 30, dist: 5.6, azR: P, el0: 5, el1: 75, d0: 3, d1: 9 },
   under: { name: 'Parte inferior', target: [0, 0.25, 0], az: -P / 2, el: -18, dist: 3.4, azR: P, el0: -35, el1: 10, d0: 2, d1: 6, detail: true },
   dash: { name: 'Posto do motorista', target: [1.2, 0.95, -0.36], az: P, el: 6, dist: 1.25, azR: 30 * DEG, el0: -10, el1: 25, d0: 1.0, d1: 1.6 },
   bench: { name: 'Bancada', target: [-3, 0.85, -7.4], az: P / 2 + 0.12, el: 20, dist: 4.6, azR: 60 * DEG, el0: 10, el1: 75, d0: 1.5, d1: 5, detail: true },

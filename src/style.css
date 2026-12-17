@@ -221,6 +221,7 @@ body.big .mk{width:34px;height:34px}
 .gesture h4{margin:0;font-size:.95rem;text-align:center}
 .gesture .sub{font:.72rem var(--mono);color:var(--mute);text-align:center}
 .dial{width:240px;height:240px;touch-action:none;cursor:grab}
+#dialHost{display:flex;justify-content:center;touch-action:none;-webkit-user-select:none;user-select:none}
 .dial:active{cursor:grabbing}
 .torq{display:flex;align-items:center;gap:8px;font:700 1rem var(--mono)}
 .torq output{min-width:80px;text-align:center;font-size:1.3rem;color:var(--amber)}
@@ -387,3 +388,39 @@ body.tc-on .hw-top .dist{font-size:1.2rem}
 body.tc-on .hw-top{white-space:nowrap}
 @media (max-width:480px){body.tc-on .hw-top .rec{display:none}}
 @media (max-height:460px){body.tc-on .hw-bl{top:8px}body.tc-on .cardiag{top:8px}body.tc-on .hw-r{top:112px;width:130px}body.tc-on .hw-r .warns{position:fixed;left:10px;top:86px;width:180px}body.tc-on .hw-hint{top:auto;bottom:16px}body.tc-on .hw-hint.warnline{bottom:64px;top:auto}}
+/* tutorial: instrutor e destaque do próximo toque */
+#coach{position:fixed;z-index:50;left:12px;top:60px;width:min(370px,calc(100vw - 12px));background:rgba(13,29,44,.97);border:1px solid var(--line2);border-left:4px solid var(--amber);border-radius:10px;box-shadow:0 14px 44px rgba(0,0,0,.55);padding:8px 10px 9px 12px;font-size:.86rem;line-height:1.4;display:none}
+#coach.on{display:block}
+#coach.mini{width:auto;padding:0;border:0;background:transparent;box-shadow:none}
+.ch-h{display:flex;align-items:center;gap:6px;font:700 .66rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.ch-h b{color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.ch-tag{color:#1b1404;background:var(--amber);border-radius:4px;padding:1px 6px;font:800 .64rem var(--mono);letter-spacing:.06em;text-transform:uppercase}
+.ch-n{color:var(--amber);white-space:nowrap}
+.ch-b{flex:none;background:transparent;border:1px solid var(--line);color:var(--mute);border-radius:5px;min-width:28px;height:26px;cursor:pointer;font:700 .8rem var(--mono);display:grid;place-items:center;padding:0}
+.ch-b:hover{border-color:var(--cyan);color:var(--cyan)}
+.ch-bar{height:3px;background:var(--line);border-radius:2px;margin:6px 0;overflow:hidden}.ch-bar i{display:block;height:100%;background:var(--amber);transition:width .3s}
+.ch-m{margin:0 0 4px;font-weight:700}
+.ch-m b{color:var(--amber)}
+.ch-s{margin:0 0 4px;color:var(--cyan)}
+.ch-s::before{content:'▶ ';font-size:.72em;vertical-align:1px}
+.ch-s b{color:#fff}
+.ch-w{margin:0 0 2px;color:var(--mute);font-size:.78rem}
+.ch-a{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+.ch-a:empty{display:none}
+.ch-skip{margin-left:auto;background:none;border:0;color:var(--dim);font:600 .66rem var(--mono);text-decoration:underline;cursor:pointer;padding:4px 2px}
+.ch-pill{display:flex;align-items:center;gap:8px;background:rgba(13,29,44,.96);border:1px solid var(--amber);border-radius:99px;color:var(--ink);font:700 .72rem var(--mono);padding:5px 12px 5px 6px;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.ch-pill b{color:var(--amber)}
+#coach-ring{position:fixed;z-index:52;pointer-events:none;border:3px solid var(--amber);border-radius:10px;box-shadow:0 0 0 3px rgba(5,9,13,.55),0 0 22px 4px rgba(242,193,78,.55);display:none;animation:coachRing 1.1s ease-in-out infinite}
+#coach-ring::after{content:attr(data-tag);position:absolute;left:50%;top:-22px;transform:translateX(-50%);background:var(--amber);color:#1b1404;font:800 .58rem var(--mono);letter-spacing:.08em;padding:2px 6px;border-radius:4px;white-space:nowrap}
+#coach-ring.low::after{top:auto;bottom:-22px}
+#coach-ring.self::after{display:none}
+@keyframes coachRing{0%,100%{opacity:1}50%{opacity:.4}}
+.howto{margin:6px 0 0;padding-left:1.3em;font-size:.86rem}.howto li{margin:3px 0}
+.topbar .tutb{color:var(--amber);border-color:rgba(242,193,78,.5)}
+@media (max-width:760px){
+  #coach{font-size:.8rem;padding:6px 8px 7px 10px;line-height:1.35}
+  .ch-w{display:none}
+  .ch-m{margin-bottom:2px}
+  .topbar .tutb .tl{display:none}
+  .topbar .tutb{min-width:30px;padding:0 .5em}
+}

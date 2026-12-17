@@ -187,14 +187,14 @@ export function balanceUI(wid, practice) {
         <g transform="rotate(${rot})">${t.meta.weights.map((q) => `<rect x="-6" y="-${q.p === 'i' ? 66 : 76}" width="12" height="8" fill="#f2c14e" transform="rotate(${q.a})"/>`).join('')}<line x1="0" y1="0" x2="0" y2="-70" stroke="#3fe0c5" stroke-width="3"/></g>
         <polygon points="0,-108 -8,-122 8,-122" fill="#f0506e" transform="translate(0,6)"/></svg>
         <div class="grid2"><div class="card"><div class="lbl">Plano interno</div><div class="big-num">${res ? res[0] + ' g' : '—'}</div>${ind('i')}</div><div class="card"><div class="lbl">Plano externo</div><div class="big-num">${res ? res[1] + ' g' : '—'}</div>${ind('o')}</div></div>
-        <div class="row" style="margin-top:8px"><button class="btn" data-act="rl">◀ girar</button><button class="btn" data-act="rr">girar ▶</button><span class="sp"></span><span>Peso:</span><button class="btn sm" data-act="gm">−5</button><b class="mono">${g} g</b><button class="btn sm" data-act="gp">+5</button></div>
+        <div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn sm" data-act="rl30" aria-label="Girar 30 graus para a esquerda">◀◀ 30°</button><button class="btn sm" data-act="rl" aria-label="Girar 5 graus para a esquerda">◀ 5°</button><button class="btn sm" data-act="rr" aria-label="Girar 5 graus para a direita">5° ▶</button><button class="btn sm" data-act="rr30" aria-label="Girar 30 graus para a direita">30° ▶▶</button><span class="sp"></span><span>Peso:</span><button class="btn sm" data-act="gm">−5</button><b class="mono" id="balg">${g} g</b><button class="btn sm" data-act="gp">+5</button></div>
         <div class="acts"><button class="btn" data-act="wi">Aplicar no plano interno (12h)</button><button class="btn" data-act="wo">Aplicar no plano externo (12h)</button><button class="btn" data-act="clr">Retirar pesos</button></div>
         <p class="dim" style="font-size:.8rem">Gire a roda até o indicador mostrar 12h e aplique o peso indicado. Gire de novo para medir o resíduo. Meta: até 5 g por plano.</p>`;
     },
     foot: () => `<button class="btn" data-act="close">Concluir</button><button class="btn primary" data-act="spin">Girar e medir</button>`,
     onAct: (a) => {
-      if (a === 'rl') rot = (rot - 15 + 360) % 360;
-      if (a === 'rr') rot = (rot + 15) % 360;
+      if (a === 'rl' || a === 'rl30') rot = (rot - (a === 'rl' ? 5 : 30) + 360) % 360;
+      if (a === 'rr' || a === 'rr30') rot = (rot + (a === 'rr' ? 5 : 30)) % 360;
       if (a === 'gm') g = clamp(g - 5, 5, 60);
       if (a === 'gp') g = clamp(g + 5, 5, 60);
       if (a === 'wi' || a === 'wo') { if (!spun) { toast('Gire e meça antes de aplicar pesos.', 'am'); return; } t.meta.weights.push({ p: a === 'wi' ? 'i' : 'o', g, a: (360 - rot) % 360 }); G.audio.play('clipIn'); spun = false; }
@@ -204,6 +204,8 @@ export function balanceUI(wid, practice) {
     },
     after: (win) => { win.tabIndex = -1; },
   });
+  // estado lido pelo tutorial: ângulo, peso escolhido, resíduo e quanto falta girar em cada plano
+  G.ui.balInfo = () => (isLayer('balance') ? { rot, g, spun, res: residual(t), d: { i: ((-corrAngle(t, 'i') - rot + 720 + 540) % 360) - 180, o: ((-corrAngle(t, 'o') - rot + 720 + 540) % 360) - 180 } } : null);
   const key = (e) => { if (!isLayer('balance')) { window.removeEventListener('keydown', key); return; } if (e.key === 'ArrowLeft') { rot = (rot - 5 + 360) % 360; L.render(); } if (e.key === 'ArrowRight') { rot = (rot + 5) % 360; L.render(); } };
   window.addEventListener('keydown', key);
 }
@@ -213,12 +215,14 @@ function pressureUI(path, tireInst) {
   if (!t && path) { if (!needTool('calibrador')) return; const wi = instOf(path.split('/')[0]); t = wi && st.inst[wi.children.tire]; }
   if (!t) return;
   let p = t.meta.pressure || 0;
+  G.ui.presVal = () => (isLayer('pressure') ? p : null);
   const L = openWin({
     id: 'pressure', title: 'Calibrador', crumb: path ? SLOTS[path.split('/')[0]].name : 'Estação de pneus', cls: 'narrow',
-    body: () => `<div class="row" style="justify-content:center;gap:16px"><button class="btn" data-act="m">− 0,5</button><div class="big-num">${fmt(p, 1)} psi</div><button class="btn" data-act="p">+ 0,5</button></div><p class="dim">Pressão de jogo indicada na ficha: 30 psi (simulação).</p>`,
+    body: () => `<div class="row" style="justify-content:center;gap:8px;flex-wrap:wrap"><button class="btn" data-act="m5">− 5</button><button class="btn" data-act="m">− 0,5</button><div class="big-num" style="min-width:5.5em;text-align:center">${fmt(p, 1)} psi</div><button class="btn" data-act="p">+ 0,5</button><button class="btn" data-act="p5">+ 5</button></div><p class="dim">Pressão de jogo indicada na ficha: 30 psi (simulação).</p>`,
     foot: `<button class="btn primary" data-act="ok">Aplicar e registrar</button>`,
     onAct: (a) => {
       if (a === 'm') p = Math.max(0, p - 0.5); if (a === 'p') p = Math.min(45, p + 0.5);
+      if (a === 'm5') p = Math.max(0, p - 5); if (a === 'p5') p = Math.min(45, p + 5);
       if (a === 'ok') { t.meta.pressure = p; t.meta.seated = true; G.audio.play('air', { dur: 0.6 }); record(path || 'estacao', 'pressure', 'Pressão do pneu', `${fmt(p, 1)} psi`, 'pneu frio'); checkServices(); save('pressão'); closeWin('pressure'); refresh(); return; }
       L.render();
     },
@@ -227,6 +231,7 @@ function pressureUI(path, tireInst) {
 
 // ensaio de rolagem: compara vibração com rotação; contraprova da rodagem
 async function rollTest(path) {
+  if (isLayer('roll') || G.ws.testing) return; // ensaio em andamento
   const st = S(), car = st.car;
   if (car.lift.h > 0.05) { toast('Desça o carro: o ensaio é feito com as rodas nos rolos.', 'am'); return; }
   for (const w of ['wheel_FL', 'wheel_FR', 'wheel_RL', 'wheel_RR']) { const wi = instOf(w); if (!wi || !allChecked(wi)) return safetyStop('Bloqueio de saída: fixação de roda sem aperto final. A rodovia não é o primeiro ensaio de um reparo crítico.', w); }

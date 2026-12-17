@@ -58,12 +58,12 @@ function render() {
   const pre = prexit();
   const tool = ws.tool ? TOOL[ws.tool] : null;
   const canBack = !!(ws.sel || ws.mode || ws.cam.stName !== 'overview');
-  let h = `<div class="topbar">${canBack ? '<button class="btn sm ghost back" data-act="back" aria-label="Voltar">‹ Voltar</button>' : ''}<button class="btn sm ghost" data-act="pause" aria-label="Pausa">≡ Pausa</button><div class="crumbs">${crumbs()}</div>${ws.engine.on ? '<button class="btn sm danger" data-act="engineOff">Motor ligado · desligar</button>' : ''}<div class="station">${esc(ws.cam.st.name || '')}</div><div class="saveic" title="Gravação"></div>${money(st.credits)}</div>`;
+  let h = `<div class="topbar">${canBack ? '<button class="btn sm ghost back" data-act="back" aria-label="Voltar">‹ Voltar</button>' : ''}<button class="btn sm ghost" data-act="pause" aria-label="Pausa">≡ Pausa</button><button class="btn sm ghost tutb" data-act="tutorial" aria-label="Tutorial passo a passo">?<span class="tl"> Tutorial</span></button><div class="crumbs">${crumbs()}</div>${ws.engine.on ? '<button class="btn sm danger" data-act="engineOff">Motor ligado · desligar</button>' : ''}<div class="station">${esc(ws.cam.st.name || '')}</div><div class="saveic" title="Gravação"></div>${money(st.credits)}</div>`;
   if (tool) h += `<div class="toolchip">${toolIcon(tool.id)}<span>${esc(tool.name)}${ws.tool === 'torq' && ws.bit ? ' + ' + esc(TOOL[ws.bit]?.size || '') : ''}</span><button class="btn sm ghost" data-act="tool-off" aria-label="Guardar ferramenta">✕</button></div>`;
   const side = sidePanel(pre);
   if (side) h += `<aside class="side ${P.collapsed ? 'collapsed' : ''}" aria-label="Painel da peça"><button class="sheet-tg" data-act="sheet" aria-expanded="${!P.collapsed}">${P.collapsed ? '▴ Mostrar painel' : '▾ Recolher painel'}</button>${side}</aside>`;
   const hint = hintText(pre);
-  if (hint && st.assist !== 'independente' && P.hintHidden !== hint) h += `<div class="ws-hint">${hint}<button class="x" data-act="hint-x" data-arg="" aria-label="Dispensar dica">✕</button></div>`;
+  if (hint && st.assist !== 'independente' && P.hintHidden !== hint && !G.ui.tutorialOn?.()) h += `<div class="ws-hint">${hint}<button class="x" data-act="hint-x" data-arg="" aria-label="Dispensar dica">✕</button></div>`;
   h += footer(pre);
   hud.innerHTML = h;
 }
@@ -88,9 +88,12 @@ function primary() {
   const ws = G.ws, sel = ws.sel; if (!sel) return null;
   if (sel.link) {
     const { inst, ctx } = ctxOf(sel.path); if (!inst) return null;
-    const ops = linkOps(inst, ctx, sel.link).filter((o) => !o.block && !o.why.length);
-    if (ops[0]) return { act: 'op', arg: sel.link, op: ops[0].op, label: ops[0].label };
-    return null;
+    // vínculo já conferido: não sugerir desfazer; a ação principal volta a ser a da peça
+    if (inst.links[sel.link] !== 'checked') {
+      const ops = linkOps(inst, ctx, sel.link).filter((o) => !o.block && !o.why.length);
+      if (ops[0]) return { act: 'op', arg: sel.link, op: ops[0].op, label: ops[0].label };
+      return null;
+    }
   }
   const acts = partActions(sel.path).filter((a) => !a.off);
   const pri = acts.find((a) => a.pri) || null;
@@ -313,7 +316,8 @@ export async function act(name, arg, op) {
   switch (name) {
     case 'pause': return G.ui.pause();
     case 'tab': P.tab = arg; return refresh();
-    case 'cam': ws.sel = null; ws.mode = null; ws.cam.go(arg); return refresh();
+    case 'cam': ws.sel = null; ws.mode = null; ws.cam.go(arg); G.ui.stationOpened?.(arg); return refresh();
+    case 'tutorial': return G.ui.tutorial?.();
     case 'station': ws.goStation(arg); return;
     case 'goto': if (arg === 'lift') { ws.goStation('wheel_FR'); ws.setMode('lift'); return; } if (arg === 'fluids') return ws.goStation('fluids'); if (arg === 'key') return G.ui.keyTest(); return ws.select(arg);
     case 'showcar': return ws.select(arg);
@@ -478,6 +482,11 @@ export function installDone(svc) {
 export function flashMoney() { const m = $('#money'); if (m) { m.classList.remove('flash'); void m.offsetWidth; m.classList.add('flash'); } }
 
 export async function testService(svcId) {
+  if (G.ws.testing) return; // um teste por vez: tocar de novo não reinicia a animação
+  G.ws.testing = true;
+  try { await runService(svcId); } finally { G.ws.testing = false; refresh(); }
+}
+async function runService(svcId) {
   const st = S(), svc = st.services[svcId]; if (!svc) return;
   if (!svc.basePaid && !installDone(svc)) { toast('Conclua a instalação ou a correção antes do teste.', 'am'); return; }
   checkServices();
@@ -531,8 +540,10 @@ export function showTestResult(svc, res, pay) {
 // ---------- ações específicas
 async function closeTest(path) {
   const top = path.split('/')[0], st = S();
+  if (G.ws.testing) return;
   const ok = doorLatches(top);
-  await G.ws.animDoorClose(top, ok ? 'latch' : 'bounce');
+  G.ws.testing = true;
+  try { await G.ws.animDoorClose(top, ok ? 'latch' : 'bounce'); } finally { G.ws.testing = false; }
   for (const d of defectsAt(top)) { d.evidence.close = d.evidence.close || { t: Date.now(), before: true }; d.symptomShown = true; }
   if (!ok) { st.knowledge.symptoms[top] = 'A borda raspa no paralama e o fecho volta.'; toast('A borda raspa no paralama e o fecho volta. <b>Ver peça na loja</b> ou inspecione as folgas.', 'am'); }
   else toast('Fecha e trava.', '');

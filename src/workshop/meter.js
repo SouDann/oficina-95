@@ -135,6 +135,7 @@ function registerReading() {
   if (kind === 'charge') toast(`Sistema de carga: ${r.txt} V nos polos com consumidores ligados. ${r.v > 13.5 ? 'Aprovado.' : 'Abaixo do esperado.'}`, r.v > 13.5 ? '' : 'am');
   else toast(`Registrado: ${esc(label)} = <b>${esc(r.txt)} ${esc(r.unit)}</b> (${esc(cond)}).`, '');
   if (kind === 'load') { for (const d of Object.values(st.defects)) if (d.slot === 'battery' && !d.resolved && r.v < 9) d.known = true; }
+  if (cr) M.crankRead = null; // a leitura da partida vale uma vez; a próxima volta a ser a leitura ao vivo
   G.audio.play('beep');
   save('medição'); refresh(); M.L?.render();
 }

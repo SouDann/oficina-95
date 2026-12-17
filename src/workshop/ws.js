@@ -68,6 +68,9 @@ export class Workshop {
       if (ft) bottom = H - ft.top;
       if (sd && sd.height) { if (sd.width > W * 0.8) bottom = Math.max(bottom, H - sd.top); else right = Math.max(0, W - sd.left); }
       if (dk) { if (dk.width > W * 0.8) top = Math.max(top, dk.bottom); else left = dk.right; }
+      // instrutor do tutorial em faixa larga (celular): a cena se ajusta ao espaço que sobra
+      const co = document.querySelector('#coach.on:not(.mini)')?.getBoundingClientRect();
+      if (co && co.width > W * 0.6) { if (co.top <= top + 24) top = Math.max(top, co.bottom); else if (co.bottom >= H - bottom - 24) bottom = Math.max(bottom, H - co.top); }
     }
     const visW = Math.max(120, W - left - right), visH = Math.max(120, H - top - bottom);
     const asp = visW / visH, rad = Math.PI / 180;
@@ -137,7 +140,12 @@ export class Workshop {
     if (this.sel || this.cam.stName !== 'overview') { this.overview(); return true; }
     return false;
   }
-  setMode(m) { this.mode = m; if (m === 'meter' && this.cam.stName !== 'engine') this.cam.go('engine'); G.ui.refresh(); }
+  setMode(m) {
+    this.mode = m;
+    if (m === 'meter' && this.cam.stName !== 'engine') this.cam.go('engine');
+    if (m === 'lift') this.cam.go('lift'); // os quatro apoios à vista
+    G.ui.refresh();
+  }
   setTool(id) { this.tool = id; G.ui.refresh(); }
 
   // ---------- animações

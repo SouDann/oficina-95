@@ -16,6 +16,7 @@ import { initGuide } from './screens/guide.js';
 import { showMenu, openPause, openArchive, openSettings } from './screens/menu.js';
 import { initTrip } from './highway/trip.js';
 import { initPrep } from './prep/prep.js';
+import { initTutorial } from './tutorial.js';
 import { openWin, closeWin, closeTop, layerCount, toast, fade, caption, isLayer } from './screens/layers.js';
 import { prexit } from './workshop/checks.js';
 import { newGame, load, save, lastSlot, hasSlot } from './state.js';
@@ -41,7 +42,7 @@ async function boot() {
   const env = buildWorkshop(R.r);
   setLoad(0.55, 'Posicionando o Astra…'); await nextFrame();
   G.ws = new Workshop(env); G.ws.env = env;
-  initMeter(); initStations(); initPractice(); initShop(); initGuide(); initTrip(); initPrep();
+  initMeter(); initStations(); initPractice(); initShop(); initGuide(); initTrip(); initPrep(); initTutorial();
   Object.assign(G.ui, { pause: openPause, preExit, goto: (p) => act('goto', p), startGame, quitToMenu, archive: openArchive, thumbNow, settings: openSettings });
   setLoad(0.8, 'Afinando os sons da oficina…'); await nextFrame();
   menuBackground();
@@ -107,6 +108,7 @@ export async function startGame(slot, opts) {
   syncBench();
   if (opts) await arrival(); else { ws.cam.go('overview', true); await fade(false); }
   refresh();
+  G.ui.tutGame?.(opts);
   if (G.state.report && !G.state.report.seen) G.ui.report?.(true);
 }
 async function arrival() {

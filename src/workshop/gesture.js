@@ -59,7 +59,7 @@ export function gesture(o) {
       }
       const a = Math.abs(deg);
       let gain = a;
-      if (!st.broke) { gain = a * 0.35; if (st.acc + gain >= 40) { st.broke = true; G.audio.play('seat'); win.render(); } }
+      if (!st.broke) { gain = a * 0.35; if (st.acc + gain >= 40) { st.broke = true; G.audio.play('seat'); brokeUI(); } }
       const before = st.acc; st.acc = Math.min(st.need, st.acc + gain);
       if (Math.floor(st.acc / 30) !== Math.floor(before / 30)) G.audio.play('tick');
       if (o.mode === 'torque') {
@@ -69,6 +69,11 @@ export function gesture(o) {
       if (st.acc >= st.need) { G.audio.play(o.mode === 'loosen' ? 'ratchet' : 'seat', { n: 3 }); return finish(true); }
       const host = document.getElementById('dialHost'); if (host) host.innerHTML = svgDial();
       const bar = win.win.querySelector('.bar i'); if (bar) bar.style.width = Math.round((st.acc / st.need) * 100) + '%';
+    };
+    // atualiza só a mensagem e o rodapé: redesenhar a janela trocaria o dial no meio do arrasto
+    const brokeUI = () => {
+      const m = document.getElementById('gmsg'); if (m) m.textContent = o.mode === 'loosen' ? 'A rosca cedeu. A catraca volta sem mover a rosca.' : o.mode === 'torque' ? 'Gire até o estalo do torquímetro.' : 'Engate iniciado. Gire até assentar.';
+      const f = win.win.querySelector('.win-f'); if (f) f.innerHTML = foot();
     };
     const win = openWin({
       static: true, id: 'gesture', title: o.title, cls: 'narrow', clear: true, modal: true, body, foot,
@@ -80,13 +85,14 @@ export function gesture(o) {
         const d = { m5: -5, m1: -1, p1: 1, p5: 5 }[a]; if (d) { st.nm = clamp(st.nm + d, 1, 150); win.render(); }
       },
       after: (w) => {
-        const dial = w.querySelector('.dial');
-        if (dial) {
+        const host = w.querySelector('#dialHost');
+        if (host) {
           let drag = false;
-          const ang = (e) => { const r = dial.getBoundingClientRect(); return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI; };
-          dial.addEventListener('pointerdown', (e) => { drag = true; st.last = ang(e); dial.setPointerCapture(e.pointerId); });
-          dial.addEventListener('pointermove', (e) => { if (!drag) return; const a = ang(e); let d = a - st.last; if (d > 180) d -= 360; if (d < -180) d += 360; st.last = a; advance(d); });
-          dial.addEventListener('pointerup', () => { drag = false; });
+          const ang = (e) => { const r = host.getBoundingClientRect(); return (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI; };
+          host.addEventListener('pointerdown', (e) => { drag = true; st.last = ang(e); try { host.setPointerCapture(e.pointerId); } catch (er) { /* ok */ } e.preventDefault(); });
+          host.addEventListener('pointermove', (e) => { if (!drag) return; const a = ang(e); let d = a - st.last; if (d > 180) d -= 360; if (d < -180) d += 360; st.last = a; advance(d); });
+          const end = () => { drag = false; };
+          host.addEventListener('pointerup', end); host.addEventListener('pointercancel', end); host.addEventListener('lostpointercapture', end);
         }
         const hb = w.querySelector('[data-hold]');
         if (hb) {
