@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oficina 95</title>
+<meta name="claude:search" content="Oficina 95 é um jogo de oficina mecânica em 3D pixelado no navegador: o jogador diagnostica e conserta um Astra GLS 1995 com ferramentas, multímetro e guia de manutenção, e depois dirige numa rodovia de três faixas para ver até onde o carro vai. Visual escuro com vinho, ciano e âmbar, painéis de instrumentos e laudos. Simulador de mecânica, restauração de carro e direção sem linha de chegada.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=JetBrains+Mono:wght@400;600;800&family=Noto+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="markers"></div>
+<div id="hud"></div>
+<div id="layers"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="captions" aria-live="polite"></div>
+<div id="fade"></div>
+<div id="boot">
+  <div class="boot-in">
+    <div class="boot-head"><span class="chk"></span>Documento de oficina <b>/ 1995</b></div>
+    <h1 class="logo">OFICINA <em>95</em></h1>
+    <p class="boot-sub">Astra GLS 2.0 MPFI 1995</p>
+    <svg id="gauge" viewBox="-120 -110 240 200" aria-hidden="true"></svg>
+    <div class="odo" id="odo"><b>0</b><b>0</b><b>1</b><b>9</b><b class="r">9</b><b class="r">5</b></div>
+    <p class="tag">Até onde vai o seu Astra?</p>
+    <div class="loadbar"><i id="loadfill"></i></div>
+    <p class="loadtxt" id="loadtxt">Carregando a oficina…</p>
+    <button id="enter" class="btn primary big" disabled>Entrar</button>
+    <p class="hint">“Entrar” ativa o som. Navegador para computador · um jogador · pt-BR</p>
+  </div>
+</div>
+<script>/*JS*/</script>
+</body>
+</html>
